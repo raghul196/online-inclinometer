@@ -9,6 +9,7 @@ const settingsBtn = document.getElementById('settings-btn');
 const settingsPanel = document.getElementById('settings-panel');
 const closeSettingsBtn = document.getElementById('close-settings-btn');
 const audioToggle = document.getElementById('audio-toggle');
+const percentToggle = document.getElementById('percent-toggle');
 
 
 
@@ -17,6 +18,7 @@ let rollOffset = 0;
 let lastPitch = 0;
 let lastRoll = 0;
 let isMeasuring = false;
+let hasReading = false;
 let zeroOnStart = false;
 
 let isLevel = false;
@@ -52,6 +54,45 @@ function playLevelSound() {
     oscillator.stop(audioContext.currentTime + 0.1);
 }
 
+function unitSymbol() {
+    return currentUnit === 'degrees' ? '°' : '%';
+}
+
+// Degrees are shown as-is; percent is slope/grade, i.e. rise over run.
+function formatAngle(angle) {
+    const value = currentUnit === 'degrees'
+        ? angle
+        : Math.tan(angle * Math.PI / 180) * 100;
+    return `${Math.round(value)}${unitSymbol()}`;
+}
+
+// Re-renders from the last known reading, so switching units updates
+// immediately instead of waiting for the next orientation event.
+function renderReadout() {
+    if (!hasReading) {
+        pitchVal.innerText = `-${unitSymbol()}`;
+        rollVal.innerText = `-${unitSymbol()}`;
+        return;
+    }
+    pitchVal.innerText = formatAngle(lastPitch - pitchOffset);
+    rollVal.innerText = formatAngle(lastRoll - rollOffset);
+}
+
+function setUnit(unit) {
+    currentUnit = unit;
+    const isPercent = unit === 'percent';
+    const span = percentToggle.querySelector('span');
+    percentToggle.classList.toggle('bg-cyan-600', isPercent);
+    span.classList.toggle('translate-x-6', isPercent);
+    percentToggle.setAttribute('aria-checked', String(isPercent));
+    try {
+        localStorage.setItem('unit', unit);
+    } catch (e) {
+        // Storage unavailable (private mode) - the toggle still works for this session.
+    }
+    renderReadout();
+}
+
 function handleOrientation(event) {
     if (zeroOnStart) {
     pitchOffset = event.beta;
@@ -67,26 +108,14 @@ function handleOrientation(event) {
     let x = lastPitch - pitchOffset; 
     let y = lastRoll - rollOffset;
 
-    let displayPitch, displayRoll;
-    let unitSymbol;
-
-    if (currentUnit === 'degrees') {
-        displayPitch = Math.round(x);
-        displayRoll = Math.round(y);
-        unitSymbol = '°';
-    } else { // 'percent'
-        displayPitch = Math.round(Math.tan(x * Math.PI / 180) * 100);
-        displayRoll = Math.round(Math.tan(y * Math.PI / 180) * 100);
-        unitSymbol = '%';
-    }
+    hasReading = true;
 
     // Constrain values for visual bubble
     const maxTilt = 20;
     const multiplier = 5; // Scale movement
 
     // Update UI
-    pitchVal.innerText = `${displayPitch}${unitSymbol}`;
-    rollVal.innerText = `${displayRoll}${unitSymbol}`;
+    renderReadout();
 
     // Move bubble (X and Y are swapped for intuitive flat surface mapping)
     const moveX = Math.max(Math.min(y * multiplier, 100), -100);
@@ -112,10 +141,13 @@ zeroBtn.addEventListener('click', () => {
         pitchOffset = lastPitch;
         rollOffset = lastRoll;
     } else {
-        pitchVal.innerText = `0${currentUnit === 'degrees' ? '°' : '%'}`;
-        rollVal.innerText = `0${currentUnit === 'degrees' ? '°' : '%'}`;
+        // Show a zeroed readout now; the first reading sets the real offsets.
+        lastPitch = pitchOffset = 0;
+        lastRoll = rollOffset = 0;
+        hasReading = true;
         zeroOnStart = true;
     }
+    renderReadout();
 });
 
 startBtn.addEventListener('click', async () => {
@@ -161,6 +193,10 @@ settingsBtn.addEventListener('click', () => {
 
 closeSettingsBtn.addEventListener('click', () => {
     settingsPanel.classList.add('hidden');
+});
+
+percentToggle.addEventListener('click', () => {
+    setUnit(currentUnit === 'degrees' ? 'percent' : 'degrees');
 });
 
 audioToggle.addEventListener('click', () => {
@@ -219,3 +255,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
+// Restore the saved unit preference.
+try {
+    const savedUnit = localStorage.getItem('unit');
+    setUnit(savedUnit === 'percent' ? 'percent' : 'degrees');
+} catch (e) {
+    setUnit('degrees');
+}

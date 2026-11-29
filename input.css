@@ -184,11 +184,13 @@
     @apply text-slate-300;
   }
 
-  #audio-toggle {
+  #audio-toggle,
+  #percent-toggle {
     @apply w-12 h-6 flex items-center rounded-full px-1 bg-slate-700;
   }
 
-  #audio-toggle span {
+  #audio-toggle span,
+  #percent-toggle span {
     @apply w-4 h-4 rounded-full bg-white transform transition-transform;
   }
 
