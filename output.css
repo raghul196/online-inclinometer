@@ -685,8 +685,7 @@
   .settings-label {
     color: var(--color-slate-300);
   }
-  #audio-toggle,
-  #percent-toggle {
+  #audio-toggle {
     display: flex;
     height: calc(var(--spacing) * 6);
     width: calc(var(--spacing) * 12);
@@ -695,8 +694,7 @@
     background-color: var(--color-slate-700);
     padding-inline: calc(var(--spacing) * 1);
   }
-  #audio-toggle span,
-  #percent-toggle span {
+  #audio-toggle span {
     height: calc(var(--spacing) * 4);
     width: calc(var(--spacing) * 4);
     transform: var(--tw-rotate-x,) var(--tw-rotate-y,) var(--tw-rotate-z,) var(--tw-skew-x,) var(--tw-skew-y,);

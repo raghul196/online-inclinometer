@@ -9,7 +9,7 @@ const settingsBtn = document.getElementById('settings-btn');
 const settingsPanel = document.getElementById('settings-panel');
 const closeSettingsBtn = document.getElementById('close-settings-btn');
 const audioToggle = document.getElementById('audio-toggle');
-const percentToggle = document.getElementById('percent-toggle');
+const unitSelect = document.getElementById('unit-select');
 
 
 
@@ -80,15 +80,11 @@ function renderReadout() {
 
 function setUnit(unit) {
     currentUnit = unit;
-    const isPercent = unit === 'percent';
-    const span = percentToggle.querySelector('span');
-    percentToggle.classList.toggle('bg-cyan-600', isPercent);
-    span.classList.toggle('translate-x-6', isPercent);
-    percentToggle.setAttribute('aria-checked', String(isPercent));
+    unitSelect.value = unit;
     try {
         localStorage.setItem('unit', unit);
     } catch (e) {
-        // Storage unavailable (private mode) - the toggle still works for this session.
+        // Storage unavailable (private mode) - the choice still applies for this session.
     }
     renderReadout();
 }
@@ -195,8 +191,8 @@ closeSettingsBtn.addEventListener('click', () => {
     settingsPanel.classList.add('hidden');
 });
 
-percentToggle.addEventListener('click', () => {
-    setUnit(currentUnit === 'degrees' ? 'percent' : 'degrees');
+unitSelect.addEventListener('change', () => {
+    setUnit(unitSelect.value);
 });
 
 audioToggle.addEventListener('click', () => {
